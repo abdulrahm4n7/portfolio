@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abdullrahman Abdullwahab | IT Specialist & CS Graduate</title>
+  <meta name="description" content="3D Interactive Portfolio of Abdullrahman Abdullwahab - IT Specialist & Computer Science Graduate from Erbil, Iraq." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Space Grotesk"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: '#05070e',
+            cyanGlow: '#00f0ff',
+            indigoGlow: '#6366f1',
+            emeraldGlow: '#10b981',
+          },
+          animation: {
+            'float-slow': 'float 6s ease-in-out infinite',
+            'pulse-glow': 'pulseGlow 4s ease-in-out infinite',
+            'spin-slow': 'spin 18s linear infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-12px)' },
+            },
+            pulseGlow: {
+              '0%, 100%': { opacity: '0.45' },
+              '50%': { opacity: '0.85' },
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --bg-primary: #05070e;
+      --cyan: #00f0ff;
+      --indigo: #6366f1;
+      --emerald: #10b981;
+      --glass-bg: rgba(13, 18, 35, 0.55);
+      --glass-border: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      background-color: var(--bg-primary);
+      color: #e2e8f0;
+      overflow-x: hidden;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #05070e;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #00f0ff, #6366f1);
+      border-radius: 9999px;
+    }
+
+    /* 3D WebGL Background Canvas */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Ambient Glow Blobs */
+    .ambient-glow {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.25;
+    }
+
+    /* Glassmorphism Utility */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .glass-nav {
+      background: rgba(5, 7, 14, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    /* 3D Tilt Card System */
+    .tilt-card {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+      overflow: hidden;
+    }
+    .tilt-card:hover {
+      border-color: rgba(0, 240, 255, 0.35);
+      box-shadow: 0 24px 60px rgba(0, 240, 255, 0.08), 0 0 0 1px rgba(0, 240, 255, 0.15);
+    }
+    .tilt-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.14), transparent 55%);
+      z-index: 2;
+    }
+    .tilt-card:hover .tilt-glare {
+      opacity: 1;
+    }
+
+    /* Scroll Reveal Animations */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Gradient Text */
+    .text-gradient {
+      background: linear-gradient(135deg, #00f0ff 0%, #6366f1 50%, #10b981 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Portrait 3D Ring */
+    .portrait-ring {
+      background: conic-gradient(from 0deg, #00f0ff, #6366f1, #10b981, #00f0ff);
+      animation: spinRing 8s linear infinite;
+    }
+    @keyframes spinRing {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Language Progress Bar */
+    .lang-bar-fill {
+      width: 0%;
+      transition: width 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Mobile Menu Drawer */
+    #mobile-menu {
+      transform: translateX(100%);
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #mobile-menu.open {
+      transform: translateX(0);
+    }
+
+    /* Toast Notification */
+    #toast {
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Timeline Line */
+    .timeline-line {
+      background: linear-gradient(180deg, #00f0ff 0%, #6366f1 50%, #10b981 100%);
+    }
+
+    /* Award Gold/Indigo Highlight */
+    .award-card {
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.08), rgba(99, 102, 241, 0.12), rgba(13, 18, 35, 0.72));
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      box-shadow: 0 20px 50px rgba(245, 158, 11, 0.12);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyanGlow/30 selection:text-white">
+
+  <!-- Three.js 3D Canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Ambient Background Glows -->
+  <div class="ambient-glow w-96 h-96 bg-cyanGlow top-[-80px] left-[-80px] animate-pulse-glow"></div>
+  <div class="ambient-glow w-[28rem] h-[28rem] bg-indigoGlow bottom-[15%] right-[-120px] animate-pulse-glow" style="animation-delay: 1.5s;"></div>
+  <div class="ambient-glow w-80 h-80 bg-emeraldGlow bottom-[-60px] left-[25%] animate-pulse-glow" style="animation-delay: 3s;"></div>
+
+  <!-- Navigation Bar -->
+  <header class="fixed top-0 left-0 right-0 z-50 glass-nav">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
+      <!-- Logo -->
+      <a href="#hero" class="flex items-center gap-2.5 group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyanGlow via-indigoGlow to-emeraldGlow p-[1.5px] transition-transform duration-300 group-hover:rotate-12">
+          <div class="w-full h-full rounded-[10.5px] bg-obsidian flex items-center justify-center font-display font-bold text-white tracking-wider text-sm">
+            A.A
+          </div>
+        </div>
+        <span class="hidden sm:inline font-display font-semibold text-white tracking-tight text-base">
+          Abdullrahman<span class="text-cyanGlow">.</span>
+        </span>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <nav class="hidden md:flex items-center gap-1 lg:gap-2">
+        <a href="#about" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-cyanGlow hover:bg-white/5 transition-all">About</a>
+        <a href="#experience" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-cyanGlow hover:bg-white/5 transition-all">Experience</a>
+        <a href="#education" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-cyanGlow hover:bg-white/5 transition-all">Education</a>
+        <a href="#courses" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-cyanGlow hover:bg-white/5 transition-all">Courses & Awards</a>
+        <a href="#skills" class="px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-cyanGlow hover:bg-white/5 transition-all">Skills</a>
+        <a href="#contact" class="ml-2 px-5 py-2 rounded-xl text-sm font-semibold text-obsidian bg-gradient-to-r from-cyanGlow to-emeraldGlow hover:opacity-90 transition-all shadow-lg shadow-cyanGlow/20">Contact</a>
+      </nav>
+
+      <!-- Mobile Hamburger Button -->
+      <button id="menu-toggle" aria-label="Open menu" class="md:hidden p-2.5 rounded-xl glass text-white hover:text-cyanGlow transition-colors">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer Menu -->
+  <div id="mobile-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden opacity-0 transition-opacity duration-300"></div>
+  <aside id="mobile-menu" class="fixed top-0 right-0 bottom-0 w-72 max-w-[85vw] glass z-50 p-6 flex flex-col justify-between border-l border-white/10">
+    <div>
+      <div class="flex items-center justify-between mb-10">
+        <span class="font-display font-bold text-xl text-gradient">A.A</span>
+        <button id="menu-close" aria-label="Close menu" class="p-2 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white transition-colors">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <nav class="flex flex-col gap-2">
+        <a href="#about" class="mobile-link px-4 py-3 rounded-xl text-slate-200 hover:text-cyanGlow hover:bg-white/5 font-medium transition-all">About Me</a>
+        <a href="#experience" class="mobile-link px-4 py-3 rounded-xl text-slate-200 hover:text-cyanGlow hover:bg-white/5 font-medium transition-all">Experience</a>
+        <a href="#education" class="mobile-link px-4 py-3 rounded-xl text-slate-200 hover:text-cyanGlow hover:bg-white/5 font-medium transition-all">Education</a>
+        <a href="#courses" class="mobile-link px-4 py-3 rounded-xl text-slate-200 hover:text-cyanGlow hover:bg-white/5 font-medium transition-all">Courses & Awards</a>
+        <a href="#skills" class="mobile-link px-4 py-3 rounded-xl text-slate-200 hover:text-cyanGlow hover:bg-white/5 font-medium transition-all">Skills & Languages</a>
+        <a href="#contact" class="mobile-link mt-4 px-4 py-3 rounded-xl text-center font-semibold text-obsidian bg-gradient-to-r from-cyanGlow to-emeraldGlow">Contact Me</a>
+      </nav>
+    </div>
+    <div class="pt-6 border-t border-white/10 text-xs text-slate-400 font-mono">
+      <p>Erbil, Iraq</p>
+      <p class="mt-1 text-cyanGlow">+964 (750) 495 3104</p>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="relative z-10 pt-20">
+
+    <!-- 1. HERO SECTION -->
+    <section id="hero" class="min-h-[calc(100vh-5rem)] flex items-center py-12 sm:py-16 lg:py-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+          <!-- Left Text Content -->
+          <div class="lg:col-span-7 text-center lg:text-left order-2 lg:order-1">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass border border-cyanGlow/30 mb-6 reveal visible">
+              <span class="w-2 h-2 rounded-full bg-emeraldGlow animate-ping"></span>
+              <span class="font-mono text-xs sm:text-sm tracking-widest text-cyanGlow font-semibold uppercase">
+                GRADUATE &bull; IT SPECIALIST
+              </span>
+            </div>
+
+            <h1 class="font-display text-4xl sm:text-5xl md:text-6xl xl:text-7xl font-bold tracking-tight leading-[1.1] text-white mb-6 reveal visible">
+              Abdullrahman <br />
+              <span class="text-gradient">Abdullwahab</span>
+            </h1>
+
+            <p class="text-base sm:text-lg md:text-xl text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed mb-8 reveal visible">
+              IT Specialist with a strong interest in programming, digital technologies, networking, and creative challenges.
+            </p>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 mb-10 reveal visible">
+              <a href="#experience" class="w-full sm:w-auto px-7 py-3.5 rounded-xl font-semibold text-obsidian bg-gradient-to-r from-cyanGlow via-indigoGlow to-emeraldGlow bg-[length:200%_auto] hover:bg-right transition-all duration-500 shadow-lg shadow-cyanGlow/25 flex items-center justify-center gap-2">
+                <span>View Experience</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </a>
+              <a href="#contact" class="w-full sm:w-auto px-7 py-3.5 rounded-xl font-semibold text-white glass hover:border-cyanGlow/50 hover:bg-white/10 transition-all flex items-center justify-center gap-2">
+                <span>Contact Me</span>
+                <svg class="w-4 h-4 text-cyanGlow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+              </a>
+            </div>
+
+            <!-- Quick Contact Pills -->
+            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 text-xs sm:text-sm font-mono reveal visible">
+              <button onclick="copyText('+964 (750) 495 3104', 'Phone number copied!')" class="glass px-3.5 py-2 rounded-full text-slate-300 hover:text-cyanGlow hover:border-cyanGlow/40 transition-all flex items-center gap-2">
+                <svg class="w-4 h-4 text-emeraldGlow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                <span>+964 (750) 495 3104</span>
+              </button>
+              <button onclick="copyText('abdulrahman.a.manaf@gmail.com', 'Email copied!')" class="glass px-3.5 py-2 rounded-full text-slate-300 hover:text-cyanGlow hover:border-cyanGlow/40 transition-all flex items-center gap-2">
+                <svg class="w-4 h-4 text-indigoGlow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                <span class="truncate max-w-[200px] sm:max-w-none">abdulrahman.a.manaf@gmail.com</span>
+              </button>
+              <span class="glass px-3.5 py-2 rounded-full text-slate-300 flex items-center gap-2">
+                <svg class="w-4 h-4 text-cyanGlow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span>Erbil-Iraq</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Right 3D Framed Portrait -->
+          <div class="lg:col-span-5 flex flex-col items-center order-1 lg:order-2 reveal visible">
+            <div class="relative w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96 animate-float-slow">
+              <!-- Rotating Glowing Ring -->
+              <div class="absolute inset-0 rounded-full portrait-ring opacity-80 blur-[2px]"></div>
+              <div class="absolute inset-[4px] rounded-full bg-obsidian"></div>
+
+              <!-- Image Container -->
+              <div class="absolute inset-[10px] rounded-full overflow-hidden glass border border-white/15 flex items-center justify-center group">
+                <img id="profile-img" src="abdulrahman.jpeg" alt="Abdullrahman Abdullwahab" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+
+                <!-- Fallback Overlay Icon when no custom image uploaded -->
+                <div id="avatar-placeholder-overlay" style="display: none;" class="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-indigo-950/80 to-obsidian/95 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
+                  <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-cyanGlow/20 to-indigoGlow/20 border border-cyanGlow/40 flex items-center justify-center mb-3 shadow-lg shadow-cyanGlow/20">
+                    <span class="font-display text-3xl font-bold text-gradient">AA</span>
+                  </div>
+                  <p class="font-display font-semibold text-white text-sm sm:text-base">Abdullrahman</p>
+                  <p class="font-mono text-[11px] text-cyanGlow mt-0.5">IT Specialist &bull; CS</p>
+                </div>
+
+              
+              <!-- Floating Mini Badges -->
+              <div class="hidden sm:flex absolute -top-2 -right-2 glass px-3.5 py-2 rounded-2xl border border-cyanGlow/30 items-center gap-2 shadow-xl">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyanGlow"></span>
+                <span class="font-mono text-xs text-white font-medium">B.Sc. CS</span>
+              </div>
+              <div class="hidden sm:flex absolute -bottom-2 -left-2 glass px-3.5 py-2 rounded-2xl border border-emeraldGlow/30 items-center gap-2 shadow-xl">
+                <span class="w-2.5 h-2.5 rounded-full bg-emeraldGlow"></span>
+                <span class="font-mono text-xs text-white font-medium">IT & Network</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ABOUT ME SECTION -->
+    <section id="about" class="py-16 sm:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12 reveal">
+          <span class="font-mono text-xs uppercase tracking-[0.2em] text-cyanGlow">01 / Profile</span>
+          <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white mt-2">About <span class="text-gradient">Me</span></h2>
+        </div>
+
+        <div class="glass tilt-card rounded-3xl p-6 sm:p-10 mb-8 reveal">
+          <div class="tilt-glare"></div>
+          <p class="relative z-10 text-base sm:text-lg md:text-xl text-slate-200 leading-relaxed text-center max-w-4xl mx-auto">
+            "I am an IT Specialist with a strong interest in programming and digital technologies. I have experience managing social media pages and a good foundation in Microsoft Office and C++. I enjoy working in teams, learning new skills, and taking on creative challenges."
+          </p>
+        </div>
+
+        <!-- 4 Quick Stats Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div class="glass tilt-card rounded-2xl p-5 sm:p-6 text-center reveal">
+            <div class="tilt-glare"></div>
+            <p class="relative z-10 font-display text-2xl sm:text-3xl font-bold text-cyanGlow">2022–2026</p>
+            <p class="relative z-10 text-xs sm:text-sm text-slate-300 mt-1">B.Sc. Computer Science</p>
+          </div>
+          <div class="glass tilt-card rounded-2xl p-5 sm:p-6 text-center reveal" style="transition-delay: 80ms;">
+            <div class="tilt-glare"></div>
+            <p class="relative z-10 font-display text-2xl sm:text-3xl font-bold text-indigoGlow">6+</p>
+            <p class="relative z-10 text-xs sm:text-sm text-slate-300 mt-1">Roles & Experiences</p>
+          </div>
+          <div class="glass tilt-card rounded-2xl p-5 sm:p-6 text-center reveal" style="transition-delay: 160ms;">
+            <div class="tilt-glare"></div>
+            <p class="relative z-10 font-display text-2xl sm:text-3xl font-bold text-emeraldGlow">4</p>
+            <p class="relative z-10 text-xs sm:text-sm text-slate-300 mt-1">Languages Spoken</p>
+          </div>
+          <div class="glass tilt-card rounded-2xl p-5 sm:p-6 text-center reveal" style="transition-delay: 240ms;">
+            <div class="tilt-glare"></div>
+            <p class="relative z-10 font-display text-2xl sm:text-3xl font-bold text-amber-400">2 Years</p>
+            <p class="relative z-10 text-xs sm:text-sm text-slate-300 mt-1">Organizer Award</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. JOB EXPERIENCE SECTION (3D Timeline) -->
+    <section id="experience" class="py-16 sm:py-24">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-14 reveal">
+          <span class="font-mono text-xs uppercase tracking-[0.2em] text-indigoGlow">02 / Career</span>
+          <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white mt-2">Job <span class="text-gradient">Experience</span></h2>
+        </div>
+
+        <div class="relative">
+          <!-- Vertical Timeline Line -->
+          <div class="hidden md:block absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-0.5 timeline-line opacity-50"></div>
+          <div class="md:hidden absolute left-4 top-0 bottom-0 w-0.5 timeline-line opacity-50"></div>
+
+          <div class="space-y-8 sm:space-y-12">
+
+            <!-- Item 1: IT Specialist -->
+            <div class="relative md:grid md:grid-cols-2 md:gap-8 items-center reveal">
+              <div class="hidden md:block"></div>
+              <div class="pl-12 md:pl-0">
+                <div class="absolute left-2.5 md:left-1/2 md:-translate-x-1/2 top-6 w-3.5 h-3.5 rounded-full bg-cyanGlow ring-4 ring-cyanGlow/20"></div>
+                <div class="glass tilt-card rounded-2xl p-6">
+                  <div class="tilt-glare"></div>
+                  <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="px-3 py-1 rounded-full bg-cyanGlow/15 border border-cyanGlow/30 font-mono text-xs text-cyanGlow font-semibold">2026</span>
+                    <span class="text-xs font-mono text-emeraldGlow">Current Focus</span>
+                  </div>
+                  <h3 class="relative z-10 font-display text-xl font-bold text-white">IT Specialist</h3>
+                  <p class="relative z-10 text-sm text-indigo-300 font-medium mb-3">Golden Energy Refinery Company</p>
+                  <p class="relative z-10 text-sm text-slate-300 leading-relaxed">
+                    Supporting IT operations, computer systems, and network maintenance, including troubleshooting hardware, networks, and technical issues.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Item 2: Social Media Management -->
+            <div class="relative md:grid md:grid-cols-2 md:gap-8 items-center reveal">
+              <div class="pl-12 md:pl-0 md:text-right">
+                <div class="absolute left-2.5 md:left-1/2 md:-translate-x-1/2 top-6 w-3.5 h-3.5 rounded-full bg-indigoGlow ring-4 ring-indigoGlow/20"></div>
+                <div class="glass tilt-card rounded-2xl p-6">
+                  <div class="tilt-glare"></div>
+                  <div class="relative z-10 flex flex-wrap items-center md:justify-end gap-2 mb-2">
+                    <span class="px-3 py-1 rounded-full bg-indigoGlow/15 border border-indigoGlow/30 font-mono text-xs text-indigo-300 font-semibold">2019–PRESENT</span>
+                  </div>
+                  <h3 class="relative z-10 font-display text-xl font-bold text-white">Social Media Management</h3>
+                  <p class="relative z-10 text-sm text-cyanGlow font-medium mb-3">Local Businesses & Organizations</p>
+                  <p class="relative z-10 text-sm text-slate-300 leading-relaxed">
+                    Managed social media pages for local businesses and organizations.
+                  </p>
+                </div>
+              </div>
+              <div class="hidden md:block"></div>
+            </div>
+
+            <!-- Item 3: MDM Bakery -->
+            <div class="relative md:grid md:grid-cols-2 md:gap-8 items-center reveal">
+              <div class="hidden md:block"></div>
+              <div class="pl-12 md:pl-0">
+                <div class="absolute left-2.5 md:left-1/2 md:-translate-x-1/2 top-6 w-3.5 h-3.5 rounded-full bg-emeraldGlow ring-4 ring-emeraldGlow/20"></div>
+                <div class="glass tilt-card rounded-2xl p-6">
+                  <div class="tilt-glare"></div>
+                  <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="px-3 py-1 rounded-full bg-emeraldGlow/15 border border-emeraldGlow/30 font-mono text-xs text-emeraldGlow font-semibold">2024–2025</span>
+                  </div>
+                  <h3 class="relative z-10 font-display text-xl font-bold text-white">Cashier & Salesman</h3>
+                  <p class="relative z-10 text-sm text-indigo-300 font-medium mb-3">MDM Bakery, Sky Tower, Erbil</p>
+                  <p class="relative z-10 text-sm text-slate-300 leading-relaxed">
+                    Handled sales, cash register operations, and customer assistance.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Item 4: Saj Alreef -->
+            <div class="relative md:grid md:grid-cols-2 md:gap-8 items-center reveal">
+              <div class="pl-12 md:pl-0 md:text-right">
+                <div class="absolute left-2.5 md:left-1/2 md:-translate-x-1/2 top-6 w-3.5 h-3.5 rounded-full bg-cyanGlow ring-4 ring-cyanGlow/20"></div>
+                <div class="glass tilt-card rounded-2xl p-6">
+                  <div class="tilt-glare"></div>
+                  <h3 class="relative z-10 font-display text-xl font-bold text-white">Cashier & Salesman</h3>
+                  <p class="relative z-10 text-sm text-cyanGlow font-medium mb-3">Saj Alreef, Erbil</p>
+                  <p class="relative z-10 text-sm text-slate-300 leading-relaxed">
+                    Providing efficient checkout and friendly service at Saj Alreef restaurant.
+                  </p>
+                </div>
+              </div>
+              <div class="hidden md:block"></div>
+            </div>
+
+            <!-- Item 5: VevaniTrefa Center -->
+            <div class="relative md:grid md:grid-cols-2 md:gap-8 items-center reveal">
+              <div class="hidden md:block"></div>
+              <div class="pl-12 md:pl-0">
+                <div class="absolute left-2.5 md:left-1/2 md:-translate-x-1/2 top-6 w-3.5 h-3.5 rounded-full bg-indigoGlow ring-4 ring-indigoGlow/20"></div>
+                <div class="glass tilt-card rounded-2xl p-6">
+                  <div class="tilt-glare"></div>
+                  <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span class="px-3 py-1 rounded-full bg-indigoGlow/15 border border-indigoGlow/30 font-mono text-xs text-indigo-300 font-semibold">2023–2024</span>
+                  </div>
+                  <h3 class="relative z-10 font-display text-xl font-bold text-white">Admin in 12th Grade Center</h3>
+                  <p class="relative z-10 text-sm text-indigo-300 font-medium mb-3">VevaniTrefa Center</p>
+                  <p class="relative z-10 text-sm text-slate-300 leading-relaxed">
+                    Assisted high school graduates in completing university application forms.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Item 6: Owner - Stationery Shop -->
+            <div class="relative md:grid md:grid-cols-2 md:gap-8 items-center reveal">
+              <div class="pl-12 md:pl-0 md:text-right">
+                <div class="absolute left-2.5 md:left-1/2 md:-translate-x-1/2 top-6 w-3.5 h-3.5 rounded-full bg-emeraldGlow ring-4 ring-emeraldGlow/20"></div>
+                <div class="glass tilt-card rounded-2xl p-6">
+                  <div class="tilt-glare"></div>
+                  <div class="relative z-10 flex flex-wrap items-center md:justify-end gap-2 mb-2">
+                    <span class="px-3 py-1 rounded-full bg-emeraldGlow/15 border border-emeraldGlow/30 font-mono text-xs text-emeraldGlow font-semibold">2017–2020</span>
+                  </div>
+                  <h3 class="relative z-10 font-display text-xl font-bold text-white">Owner - Stationery Shop, Soran</h3>
+                  <p class="relative z-10 text-sm text-cyanGlow font-medium mb-3">Srush photocopy</p>
+                  <p class="relative z-10 text-sm text-slate-300 leading-relaxed">
+                    Managed sales, inventory, customer service, and IT/network support.
+                  </p>
+                </div>
+              </div>
+              <div class="hidden md:block"></div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. EDUCATION SECTION -->
+    <section id="education" class="py-16 sm:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12 reveal">
+          <span class="font-mono text-xs uppercase tracking-[0.2em] text-emeraldGlow">03 / Academics</span>
+          <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white mt-2">Edu<span class="text-gradient">cation</span></h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+          <!-- BSc CS -->
+          <div class="glass tilt-card rounded-3xl p-7 sm:p-8 reveal">
+            <div class="tilt-glare"></div>
+            <div class="relative z-10 flex items-center justify-between gap-4 mb-5">
+              <div class="w-12 h-12 rounded-2xl bg-cyanGlow/15 border border-cyanGlow/30 flex items-center justify-center text-cyanGlow">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>
+              </div>
+              <span class="px-3.5 py-1 rounded-full bg-cyanGlow/15 border border-cyanGlow/30 font-mono text-xs text-cyanGlow font-semibold">2022–2026</span>
+            </div>
+            <h3 class="relative z-10 font-display text-xl sm:text-2xl font-bold text-white mb-1">Bachelor's in Computer Science</h3>
+            <p class="relative z-10 text-sm text-indigo-300 font-medium mb-4">Salahaddin University - College of Science</p>
+            <p class="relative z-10 text-sm sm:text-base text-slate-300 leading-relaxed">
+              Graduated with a Bachelor's degree in Computer Science with a focus on programming, databases, networking, and software development. Built strong problem-solving skills and gained hands-on experience through academic projects and teamwork.
+            </p>
+          </div>
+
+          <!-- High School -->
+          <div class="glass tilt-card rounded-3xl p-7 sm:p-8 reveal" style="transition-delay: 120ms;">
+            <div class="tilt-glare"></div>
+            <div class="relative z-10 flex items-center justify-between gap-4 mb-5">
+              <div class="w-12 h-12 rounded-2xl bg-emeraldGlow/15 border border-emeraldGlow/30 flex items-center justify-center text-emeraldGlow">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+              </div>
+              <span class="px-3.5 py-1 rounded-full bg-emeraldGlow/15 border border-emeraldGlow/30 font-mono text-xs text-emeraldGlow font-semibold">2021–2022</span>
+            </div>
+            <h3 class="relative z-10 font-display text-xl sm:text-2xl font-bold text-white mb-1">High school degree</h3>
+            <p class="relative z-10 text-sm text-emerald-300 font-medium mb-4">Soran Typical School</p>
+            <p class="relative z-10 text-sm sm:text-base text-slate-300 leading-relaxed">
+              Graduated in July 2022 from Soran Typical School, known for its focus on academic excellence and discipline. Gained a solid foundation in mathematics, science, and English, which prepared me well for university.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. COURSES & AWARDS SECTION -->
+    <section id="courses" class="py-16 sm:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12 reveal">
+          <span class="font-mono text-xs uppercase tracking-[0.2em] text-amber-400">04 / Recognition & Training</span>
+          <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white mt-2">Courses & <span class="text-gradient">Awards</span></h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-stretch">
+          <!-- Highlighted Award Card -->
+          <div class="award-card tilt-card rounded-3xl p-7 sm:p-9 flex flex-col justify-between reveal">
+            <div class="tilt-glare"></div>
+            <div class="relative z-10">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 font-mono text-xs font-semibold uppercase">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                  Award Certificate
+                </span>
+                <span class="font-mono text-xs text-amber-200 bg-black/30 px-3 py-1 rounded-full border border-amber-400/25">2024–2025</span>
+              </div>
+              <h3 class="font-display text-2xl sm:text-3xl font-bold text-white mb-2">ORGANIZER - COMPUTER & ROBOTIC</h3>
+              <p class="text-sm font-medium text-amber-300 mb-5">College of Science</p>
+              <p class="text-sm sm:text-base text-slate-200 leading-relaxed">
+                Actively participated as part of the organizing team for the annual Computer Festival at the College of Science. Supported event planning, booth coordination, and technical setup. Recognized for contributions with an official award certificate for two years of dedicated service.
+              </p>
+            </div>
+            <div class="relative z-10 mt-6 pt-5 border-t border-amber-400/20 flex items-center gap-2 text-xs font-mono text-amber-200">
+              <span>Recognized for 2 Years of Dedicated Service</span>
+            </div>
+          </div>
+
+          <!-- Courses Column -->
+          <div class="flex flex-col gap-6 sm:gap-8">
+            <div class="glass tilt-card rounded-3xl p-7 flex-1 reveal" style="transition-delay: 100ms;">
+              <div class="tilt-glare"></div>
+              <div class="relative z-10 flex items-center justify-between mb-3">
+                <span class="font-mono text-xs text-cyanGlow uppercase tracking-wider">Course</span>
+                <span class="px-3 py-1 rounded-full bg-cyanGlow/15 border border-cyanGlow/30 font-mono text-xs text-cyanGlow font-semibold">2023</span>
+              </div>
+              <h3 class="relative z-10 font-display text-xl sm:text-2xl font-bold text-white mb-3">Network Course</h3>
+              <p class="relative z-10 text-sm sm:text-base text-slate-300 leading-relaxed">
+                Completed a foundational networking course covering topics such as network types, IP addressing, routers, switches, and basic network configuration.
+              </p>
+            </div>
+
+            <div class="glass tilt-card rounded-3xl p-7 flex-1 reveal" style="transition-delay: 180ms;">
+              <div class="tilt-glare"></div>
+              <div class="relative z-10 flex items-center justify-between mb-3">
+                <span class="font-mono text-xs text-indigo-300 uppercase tracking-wider">Course</span>
+                <span class="px-3 py-1 rounded-full bg-indigoGlow/15 border border-indigoGlow/30 font-mono text-xs text-indigo-300 font-semibold">2017–2018</span>
+              </div>
+              <h3 class="relative z-10 font-display text-xl sm:text-2xl font-bold text-white mb-3">English Language Course</h3>
+              <p class="relative z-10 text-sm sm:text-base text-slate-300 leading-relaxed">
+                Completed an English Language Course covering speaking, listening, reading and writing. Improved proficiency and confidence in English communication.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SKILLS, LANGUAGES & HOBBIES SECTION -->
+    <section id="skills" class="py-16 sm:py-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12 reveal">
+          <span class="font-mono text-xs uppercase tracking-[0.2em] text-cyanGlow">05 / Capabilities</span>
+          <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white mt-2">Skills, Languages & <span class="text-gradient">Hobbies</span></h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+          <!-- Languages Progress Bars -->
+          <div class="lg:col-span-5 glass tilt-card rounded-3xl p-7 reveal">
+            <div class="tilt-glare"></div>
+            <h3 class="relative z-10 font-display text-xl font-bold text-white mb-6 flex items-center gap-2">
+              <svg class="w-5 h-5 text-cyanGlow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+              Languages
+            </h3>
+            <div class="relative z-10 space-y-5">
+              <div>
+                <div class="flex justify-between text-sm font-medium mb-1.5">
+                  <span class="text-white">Kurdish Sorani</span>
+                  <span class="font-mono text-cyanGlow">100%</span>
+                </div>
+                <div class="h-2.5 rounded-full bg-white/10 overflow-hidden">
+                  <div class="lang-bar-fill h-full rounded-full bg-gradient-to-r from-cyanGlow to-indigoGlow" data-width="100%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-sm font-medium mb-1.5">
+                  <span class="text-white">Kurdish - Badine</span>
+                  <span class="font-mono text-indigo-300">98%</span>
+                </div>
+                <div class="h-2.5 rounded-full bg-white/10 overflow-hidden">
+                  <div class="lang-bar-fill h-full rounded-full bg-gradient-to-r from-indigoGlow to-purple-500" data-width="98%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-sm font-medium mb-1.5">
+                  <span class="text-white">English</span>
+                  <span class="font-mono text-emeraldGlow">90%</span>
+                </div>
+                <div class="h-2.5 rounded-full bg-white/10 overflow-hidden">
+                  <div class="lang-bar-fill h-full rounded-full bg-gradient-to-r from-emeraldGlow to-cyanGlow" data-width="90%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-sm font-medium mb-1.5">
+                  <span class="text-white">Arabic</span>
+                  <span class="font-mono text-amber-300">60%</span>
+                </div>
+                <div class="h-2.5 rounded-full bg-white/10 overflow-hidden">
+                  <div class="lang-bar-fill h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500" data-width="60%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Core Skills + Hobbies -->
+          <div class="lg:col-span-7 flex flex-col gap-6 sm:gap-8">
+            <div class="glass tilt-card rounded-3xl p-7 reveal" style="transition-delay: 80ms;">
+              <div class="tilt-glare"></div>
+              <h3 class="relative z-10 font-display text-xl font-bold text-white mb-5 flex items-center gap-2">
+                <svg class="w-5 h-5 text-emeraldGlow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                Core Skills
+              </h3>
+              <div class="relative z-10 flex flex-wrap gap-3">
+                <span class="px-4 py-2.5 rounded-xl bg-cyanGlow/10 border border-cyanGlow/30 text-white text-sm font-medium hover:bg-cyanGlow/20 hover:-translate-y-0.5 transition-all">Microsoft Programs</span>
+                <span class="px-4 py-2.5 rounded-xl bg-indigoGlow/10 border border-indigoGlow/30 text-white text-sm font-medium hover:bg-indigoGlow/20 hover:-translate-y-0.5 transition-all">Graphic Designing</span>
+                <span class="px-4 py-2.5 rounded-xl bg-emeraldGlow/10 border border-emeraldGlow/30 text-white text-sm font-medium hover:bg-emeraldGlow/20 hover:-translate-y-0.5 transition-all">HTML - CSS</span>
+                <span class="px-4 py-2.5 rounded-xl bg-cyanGlow/10 border border-cyanGlow/30 text-white text-sm font-medium hover:bg-cyanGlow/20 hover:-translate-y-0.5 transition-all">Photography</span>
+                <span class="px-4 py-2.5 rounded-xl bg-indigoGlow/10 border border-indigoGlow/30 text-white text-sm font-medium hover:bg-indigoGlow/20 hover:-translate-y-0.5 transition-all">C++</span>
+                <span class="px-4 py-2.5 rounded-xl bg-emeraldGlow/10 border border-emeraldGlow/30 text-white text-sm font-medium hover:bg-emeraldGlow/20 hover:-translate-y-0.5 transition-all">Social Media Management</span>
+                <span class="px-4 py-2.5 rounded-xl bg-amber-400/10 border border-amber-400/30 text-white text-sm font-medium hover:bg-amber-400/20 hover:-translate-y-0.5 transition-all">IT & Network Support</span>
+              </div>
+            </div>
+
+            <div class="glass tilt-card rounded-3xl p-7 reveal" style="transition-delay: 160ms;">
+              <div class="tilt-glare"></div>
+              <h3 class="relative z-10 font-display text-xl font-bold text-white mb-5 flex items-center gap-2">
+                <svg class="w-5 h-5 text-indigo-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                Hobbies
+              </h3>
+              <div class="relative z-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-center hover:border-cyanGlow/40 hover:-translate-y-1 transition-all">
+                  <div class="text-xl mb-1.5">&#9917;</div>
+                  <p class="text-xs font-medium text-slate-200">Sports</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-center hover:border-indigoGlow/40 hover:-translate-y-1 transition-all">
+                  <div class="text-xl mb-1.5">&#127911;</div>
+                  <p class="text-xs font-medium text-slate-200">Listening to Music</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-center hover:border-emeraldGlow/40 hover:-translate-y-1 transition-all">
+                  <div class="text-xl mb-1.5">&#127760;</div>
+                  <p class="text-xs font-medium text-slate-200">Learning Languages</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-center hover:border-cyanGlow/40 hover:-translate-y-1 transition-all">
+                  <div class="text-xl mb-1.5">&#128247;</div>
+                  <p class="text-xs font-medium text-slate-200">Photography</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-center hover:border-amber-400/40 hover:-translate-y-1 transition-all col-span-2 sm:col-span-1">
+                  <div class="text-xl mb-1.5">&#9992;&#65039;</div>
+                  <p class="text-xs font-medium text-slate-200">Traveling</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. CONTACT SECTION -->
+    <section id="contact" class="py-16 sm:py-24">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-12 reveal">
+          <span class="font-mono text-xs uppercase tracking-[0.2em] text-emeraldGlow">06 / Get in Touch</span>
+          <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white mt-2">Contact <span class="text-gradient">Me</span></h2>
+        </div>
+
+        <div class="glass tilt-card rounded-3xl p-6 sm:p-10 reveal">
+          <div class="tilt-glare"></div>
+          <div class="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+
+            <!-- Contact Info -->
+            <div class="flex flex-col justify-between space-y-6">
+              <div>
+                <h3 class="font-display text-2xl font-bold text-white mb-2">Let's Connect</h3>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                  Open to IT Specialist roles, networking & technical support opportunities, social media management, and creative collaborations.
+                </p>
+              </div>
+
+              <div class="space-y-4">
+                <!-- Phone -->
+                <div class="flex items-center justify-between gap-3 p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-emeraldGlow/40 transition-colors">
+                  <a href="tel:+9647504953104" class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-emeraldGlow/15 text-emeraldGlow flex items-center justify-center shrink-0">
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                    </div>
+                    <div class="truncate">
+                      <p class="text-[11px] font-mono text-slate-400">Phone</p>
+                      <p class="text-sm font-medium text-white truncate">+964 (750) 495 3104</p>
+                    </div>
+                  </a>
+                  <button onclick="copyText('+964 (750) 495 3104', 'Phone number copied!')" title="Copy phone" class="p-2 rounded-lg hover:bg-white/10 text-slate-300 hover:text-cyanGlow transition-colors shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                  </button>
+                </div>
+
+                <!-- Email -->
+                <div class="flex items-center justify-between gap-3 p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-indigoGlow/40 transition-colors">
+                  <a href="mailto:abdulrahman.a.manaf@gmail.com" class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-indigoGlow/15 text-indigo-300 flex items-center justify-center shrink-0">
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    </div>
+                    <div class="truncate">
+                      <p class="text-[11px] font-mono text-slate-400">Email</p>
+                      <p class="text-sm font-medium text-white truncate">abdulrahman.a.manaf@gmail.com</p>
+                    </div>
+                  </a>
+                  <button onclick="copyText('abdulrahman.a.manaf@gmail.com', 'Email copied!')" title="Copy email" class="p-2 rounded-lg hover:bg-white/10 text-slate-300 hover:text-cyanGlow transition-colors shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                  </button>
+                </div>
+
+                <!-- Address -->
+                <div class="flex items-center gap-3 p-4 rounded-2xl bg-white/5 border border-white/10">
+                  <div class="w-10 h-10 rounded-xl bg-cyanGlow/15 text-cyanGlow flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                  </div>
+                  <div>
+                    <p class="text-[11px] font-mono text-slate-400">Address</p>
+                    <p class="text-sm font-medium text-white">Erbil-Iraq</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 border-t border-white/10 py-8 text-center">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-slate-400">
+      <p>&copy; 2026 Abdullrahman Abdullwahab. All rights reserved.</p>
+      <p class="font-mono text-cyanGlow/80">Erbil-Iraq &bull; IT Specialist</p>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full glass border border-cyanGlow/50 text-white text-sm font-medium flex items-center gap-2 shadow-2xl pointer-events-none">
+    <svg class="w-4 h-4 text-emeraldGlow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+    <span id="toast-msg">Copied!</span>
+  </div>
+
+  <!-- Scripts -->
+  <script>
+    // 1. Mobile Drawer Menu
+    const menuToggle = document.getElementById('menu-toggle');
+    const menuClose = document.getElementById('menu-close');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const mobileOverlay = document.getElementById('mobile-overlay');
+    const mobileLinks = document.querySelectorAll('.mobile-link');
+
+    function openMenu() {
+      mobileMenu.classList.add('open');
+      mobileOverlay.classList.remove('hidden');
+      setTimeout(() => mobileOverlay.classList.remove('opacity-0'), 10);
+      document.body.style.overflow = 'hidden';
+    }
+    function closeMenu() {
+      mobileMenu.classList.remove('open');
+      mobileOverlay.classList.add('opacity-0');
+      setTimeout(() => mobileOverlay.classList.add('hidden'), 300);
+      document.body.style.overflow = '';
+    }
+    menuToggle.addEventListener('click', openMenu);
+    menuClose.addEventListener('click', closeMenu);
+    mobileOverlay.addEventListener('click', closeMenu);
+    mobileLinks.forEach(link => link.addEventListener('click', closeMenu));
+
+ 
+    // 3. Toast & Copy to Clipboard (iFrame safe)
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toast-msg');
+    let toastTimer;
+
+    function showToast(message) {
+      toastMsg.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    function copyText(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('Could not copy');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // 4. 3D Tilt Card Effect with Glare
+    const tiltCards = document.querySelectorAll('.tilt-card');
+    const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+
+    if (!isTouchDevice) {
+      tiltCards.forEach(card => {
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const centerX = rect.width / 2;
+          const centerY = rect.height / 2;
+          const rotateX = ((y - centerY) / centerY) * -6;
+          const rotateY = ((x - centerX) / centerX) * 6;
+
+          card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.01, 1.01, 1.01)`;
+          card.style.setProperty('--mx', `${(x / rect.width) * 100}%`);
+          card.style.setProperty('--my', `${(y / rect.height) * 100}%`);
+        });
+
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+        });
+      });
+    }
+
+    // 5. Scroll Reveal & Language Progress Bar Animation
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          entry.target.querySelectorAll('.lang-bar-fill').forEach(bar => {
+            bar.style.width = bar.dataset.width;
+          });
+        }
+      });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // 6. Three.js Interactive 3D Particle Constellation & Polyhedron Background
+    window.addEventListener('load', () => {
+      const canvas = document.getElementById('bg-canvas');
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 32;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      // Floating Wireframe Polyhedron Group
+      const geoGroup = new THREE.Group();
+      scene.add(geoGroup);
+
+      const icoGeo = new THREE.IcosahedronGeometry(11, 1);
+      const icoMat = new THREE.MeshBasicMaterial({
+        color: 0x00f0ff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.12
+      });
+      const icoMesh = new THREE.Mesh(icoGeo, icoMat);
+      geoGroup.add(icoMesh);
+
+      const torusGeo = new THREE.TorusKnotGeometry(7, 1.4, 80, 12);
+      const torusMat = new THREE.MeshBasicMaterial({
+        color: 0x6366f1,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.08
+      });
+      const torusMesh = new THREE.Mesh(torusGeo, torusMat);
+      geoGroup.add(torusMesh);
+
+      // Particle Constellation
+      const particleCount = window.innerWidth < 768 ? 450 : 900;
+      const positions = new Float32Array(particleCount * 3);
+      const colors = new Float32Array(particleCount * 3);
+
+      const colorPalette = [
+        new THREE.Color(0x00f0ff),
+        new THREE.Color(0x6366f1),
+        new THREE.Color(0x10b981)
+      ];
+
+      for (let i = 0; i < particleCount; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 90;
+        positions[i * 3 + 1] = (Math.random() - 0.5) * 90;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 60;
+
+        const c = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+
+      const particleGeo = new THREE.BufferGeometry();
+      particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const particleMat = new THREE.PointsMaterial({
+        size: window.innerWidth < 768 ? 0.35 : 0.28,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.75
+      });
+
+      const particles = new THREE.Points(particleGeo, particleMat);
+      scene.add(particles);
+
+      // Mouse & Touch Parallax
+      let mouseX = 0;
+      let mouseY = 0;
+      let targetX = 0;
+      let targetY = 0;
+
+      window.addEventListener('mousemove', (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          mouseX = (e.touches[0].clientX / window.innerWidth - 0.5) * 1.5;
+          mouseY = (e.touches[0].clientY / window.innerHeight - 0.5) * 1.5;
+        }
+      }, { passive: true });
+
+      // Resize Handler
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      });
+
+      // Animation Loop (60fps)
+      function animate() {
+        requestAnimationFrame(animate);
+
+        targetX += (mouseX - targetX) * 0.04;
+        targetY += (mouseY - targetY) * 0.04;
+
+        geoGroup.rotation.y += 0.002;
+        geoGroup.rotation.x += 0.001;
+        geoGroup.rotation.y += targetX * 0.015;
+        geoGroup.rotation.x += targetY * 0.015;
+
+        torusMesh.rotation.z -= 0.0015;
+
+        particles.rotation.y += 0.0007;
+        particles.rotation.x = targetY * 0.12;
+        particles.rotation.y += targetX * 0.004;
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    });
+  </script>
+</body>
+</html>
